@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YOUNG GODZ | Live Scoreboard</title>
+<style>
+:root{--accent:#ff3b30;--panel:rgba(8,10,15,.82);--line:rgba(255,255,255,.16);--muted:#aab1bd}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:transparent;color:#fff;font-family:Arial,Helvetica,sans-serif}
+body{padding:12px;display:flex;justify-content:flex-end;align-items:flex-start}
+.wrap{width:min(390px,100%);background:transparent}
+.header{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-bottom:2px solid var(--accent);border-radius:10px 10px 0 0}
+.brand{font-weight:900;letter-spacing:1.4px;font-size:17px}.sub{font-size:10px;color:var(--muted);letter-spacing:1.5px;margin-top:3px}
+.match{font-size:12px;font-weight:800;border:1px solid var(--line);padding:7px 9px;border-radius:6px;background:rgba(255,255,255,.07)}
+.table{background:var(--panel);border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;overflow:hidden}
+.row{display:grid;grid-template-columns:30px minmax(0,1fr) 42px 42px 48px;gap:4px;align-items:center;min-height:31px;padding:4px 9px;border-bottom:1px solid rgba(255,255,255,.08);font-size:12px}
+.row:last-child{border-bottom:0}.row.head{min-height:30px;color:#fff;font-size:10px;letter-spacing:1px;font-weight:900;background:rgba(255,255,255,.13);border-bottom:1px solid rgba(255,255,255,.24)}
+.rank{color:#9da6b4;font-weight:800}.team{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.num{text-align:center;font-variant-numeric:tabular-nums}.total{font-weight:900;color:#fff;text-align:right}.top .rank,.top .total{color:#ff655c}
+.footer{padding:7px 10px;text-align:center;color:#b6bdc8;font-size:9px;letter-spacing:1.7px}
+.controls{margin-top:12px;background:#111722;color:#fff;border:1px solid #303949;border-radius:10px;padding:12px}
+.controls h2{font-size:14px;margin:0 0 9px}.hint{font-size:11px;color:#aab1bd;line-height:1.4;margin:0 0 10px}
+.toolbar{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}
+button,select,input{font:inherit}button,select{background:#202b3b;color:#fff;border:1px solid #43516a;border-radius:6px;padding:8px;font-size:12px}
+button.primary{background:var(--accent);border-color:var(--accent);font-weight:800}
+.editor{display:grid;grid-template-columns:minmax(0,1fr) 52px 52px;gap:6px;align-items:center;margin:6px 0}
+.editor input{width:100%;min-width:0;background:#0b1018;color:#fff;border:1px solid #344154;border-radius:5px;padding:7px;font-size:12px}
+.editor input.score{text-align:center}
+label{font-size:10px;color:#aab1bd}
+.hidden{display:none!important}
+@media(max-width:500px){body{padding:6px}.wrap{width:min(350px,100%)}.row{grid-template-columns:25px minmax(0,1fr) 35px 35px 42px;font-size:11px;min-height:29px}.brand{font-size:15px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div><div class="brand">YOUNG GODZ</div><div class="sub">FREE FIRE • LIVE POINT TABLE</div></div>
+    <div class="match" id="matchLabel">MATCH 1</div>
+  </div>
+  <div class="table">
+    <div class="row head"><div>RANK</div><div>TEAM</div><div class="num">PP</div><div class="num">KP</div><div class="num">TOTAL</div></div>
+    <div id="scoreRows"></div>
+    <div class="footer">12 TEAMS • ONE TROPHY • ONE CHAMPION</div>
+  </div>
+
+  <section class="controls" id="controls">
+    <h2>Scoreboard controls</h2>
+    <p class="hint">Edit team names, placement points (PP), and kill points (KP). Total and ranking update automatically.</p>
+    <div class="toolbar">
+      <select id="matchSelect" aria-label="Select match">
+        <option value="1">Match 1</option><option value="2">Match 2</option>
+        <option value="3">Match 3</option><option value="4">Match 4</option>
+        <option value="5">Match 5</option><option value="6">Match 6</option>
+      </select>
+      <button class="primary" id="saveBtn">Save scores</button>
+      <button id="resetBtn">Reset match</button>
+      <button id="toggleBtn">Hide controls</button>
+    </div>
+    <div id="editors"></div>
+    <p class="hint">Tip: Use “Hide controls” for a clean scoreboard preview. Data is saved in this browser on this device.</p>
+  </section>
+</div>
+<script>
+const defaultTeams = Array.from({length:12},(_,i)=>({name:`TEAM ${String(i+1).padStart(2,'0')}`,pp:0,kp:0}));
+let data = {};
+for(let m=1;m<=6;m++) data[m]=defaultTeams.map(t=>({...t}));
+try{const old=JSON.parse(localStorage.getItem('yg_ff_scoreboard_v1')||'null');if(old&&old.matches)data=old.matches;}catch(e){}
+let current=1;
+const $=id=>document.getElementById(id);
+function total(t){return (Number(t.pp)||0)+(Number(t.kp)||0)}
+function sorted(){return data[current].map((t,i)=>({...t,idx:i})).sort((a,b)=>total(b)-total(a)||b.kp-a.kp||a.idx-b.idx)}
+function renderBoard(){
+ $('matchLabel').textContent='MATCH '+current;
+ $('scoreRows').innerHTML=sorted().map((t,i)=>`<div class="row ${i<3?'top':''}"><div class="rank">${String(i+1).padStart(2,'0')}</div><div class="team" title="${escapeHtml(t.name)}">${escapeHtml(t.name)}</div><div class="num">${Number(t.pp)||0}</div><div class="num">${Number(t.kp)||0}</div><div class="total">${total(t)}</div></div>`).join('');
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function renderEditors(){
+ $('matchSelect').value=String(current);
+ $('editors').innerHTML=data[current].map((t,i)=>`<div class="editor"><input aria-label="Team ${i+1} name" data-i="${i}" data-k="name" value="${escapeHtml(t.name)}"><input class="score" aria-label="Placement points" type="number" min="0" max="999" data-i="${i}" data-k="pp" value="${Number(t.pp)||0}"><input class="score" aria-label="Kill points" type="number" min="0" max="999" data-i="${i}" data-k="kp" value="${Number(t.kp)||0}"></div>`).join('');
+}
+function readEditors(){
+ document.querySelectorAll('#editors input').forEach(el=>{
+  const i=Number(el.dataset.i),k=el.dataset.k;
+  data[current][i][k]=k==='name'?el.value.trim().slice(0,24):Math.max(0,Math.min(999,Number(el.value)||0));
+ });
+ renderBoard();
+}
+$('editors').addEventListener('input',readEditors);
+$('matchSelect').addEventListener('change',e=>{readEditors();current=Number(e.target.value);renderEditors();renderBoard();});
+$('saveBtn').addEventListener('click',()=>{readEditors();localStorage.setItem('yg_ff_scoreboard_v1',JSON.stringify({matches:data}));$('saveBtn').textContent='Saved ✓';setTimeout(()=>$('saveBtn').textContent='Save scores',1200);});
+$('resetBtn').addEventListener('click',()=>{if(confirm('Reset all 12 teams for Match '+current+'?')){data[current]=defaultTeams.map(t=>({...t}));renderEditors();renderBoard();localStorage.setItem('yg_ff_scoreboard_v1',JSON.stringify({matches:data}));}});
+$('toggleBtn').addEventListener('click',()=>{$('editors').classList.toggle('hidden');$('toggleBtn').textContent=$('editors').classList.contains('hidden')?'Show controls':'Hide controls';});
+renderEditors();renderBoard();
+</script>
+</body>
+</html>
