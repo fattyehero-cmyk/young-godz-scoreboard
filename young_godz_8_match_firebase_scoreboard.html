@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YOUNG GODZ | Live Scoreboard</title>
+<style>
+:root{--accent:#ff3b30;--panel:rgba(8,10,15,.90);--line:rgba(255,255,255,.16);--muted:#aab1bd}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:transparent;color:#fff;font-family:Arial,Helvetica,sans-serif}
+body{padding:12px;display:flex;justify-content:flex-end;align-items:flex-start}
+.wrap{width:min(430px,100%)}
+.header{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-bottom:2px solid var(--accent);border-radius:10px 10px 0 0}
+.brand{font-weight:900;letter-spacing:1.4px;font-size:17px}.sub{font-size:10px;color:var(--muted);letter-spacing:1.5px;margin-top:3px}
+.match{font-size:12px;font-weight:800;border:1px solid var(--line);padding:7px 9px;border-radius:6px;background:rgba(255,255,255,.07)}
+.tabs{display:flex;gap:6px;padding:8px;background:#10151e;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+.tabs button{flex:1}.tabs button.active{background:var(--accent);border-color:var(--accent);font-weight:900}
+.table{background:var(--panel);border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;overflow:hidden}
+.row{display:grid;grid-template-columns:30px minmax(0,1fr) 42px 42px 48px;gap:4px;align-items:center;min-height:31px;padding:4px 9px;border-bottom:1px solid rgba(255,255,255,.08);font-size:12px}
+.row:last-child{border-bottom:0}.row.head{min-height:30px;color:#fff;font-size:10px;letter-spacing:1px;font-weight:900;background:rgba(255,255,255,.13);border-bottom:1px solid rgba(255,255,255,.24)}
+.rank{color:#9da6b4;font-weight:800}.team{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.num{text-align:center;font-variant-numeric:tabular-nums}.total{font-weight:900;color:#fff;text-align:right}.top .rank,.top .total{color:#ff655c}
+.footer{padding:7px 10px;text-align:center;color:#b6bdc8;font-size:9px;letter-spacing:1.7px}
+.controls{margin-top:12px;background:#111722;color:#fff;border:1px solid #303949;border-radius:10px;padding:12px}
+.controls h2{font-size:14px;margin:0 0 9px}.hint{font-size:11px;color:#aab1bd;line-height:1.4;margin:0 0 10px}
+.toolbar{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}
+button,select,input{font:inherit}button,select{background:#202b3b;color:#fff;border:1px solid #43516a;border-radius:6px;padding:8px;font-size:12px}
+button.primary{background:var(--accent);border-color:var(--accent);font-weight:800}
+.editor{display:grid;grid-template-columns:minmax(0,1fr) 52px 52px;gap:6px;align-items:center;margin:6px 0}
+.editor input{width:100%;min-width:0;background:#0b1018;color:#fff;border:1px solid #344154;border-radius:5px;padding:7px;font-size:12px}
+.editor input.score{text-align:center}
+.hidden{display:none!important}
+.login{margin-top:12px;background:#111722;border:1px solid #303949;border-radius:10px;padding:12px}
+.login h2{font-size:14px;margin:0 0 10px}.login input{display:block;width:100%;margin:7px 0;background:#0b1018;color:white;border:1px solid #344154;border-radius:6px;padding:10px}
+.status{font-size:11px;color:#ffb4ae;min-height:16px;margin-top:8px;line-height:1.4}
+.muted{color:var(--muted);font-size:11px}
+@media(max-width:500px){body{padding:6px}.wrap{width:min(390px,100%)}.row{grid-template-columns:25px minmax(0,1fr) 35px 35px 42px;font-size:11px;min-height:29px}.brand{font-size:15px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div><div class="brand">YOUNG GODZ</div><div class="sub">FREE FIRE • LIVE POINT TABLE</div></div>
+    <div class="match" id="matchLabel">MATCH 1</div>
+  </div>
+  <div class="tabs">
+    <button id="matchTab" class="active">MATCH SCORE</button>
+    <button id="overallTab">OVERALL</button>
+  </div>
+  <div class="table">
+    <div class="row head"><div>RANK</div><div>TEAM</div><div class="num">PP</div><div class="num">KP</div><div class="num">TOTAL</div></div>
+    <div id="scoreRows"></div>
+    <div class="footer">12 TEAMS • 8 MATCHES • ONE CHAMPION</div>
+  </div>
+
+  <section class="login" id="loginBox">
+    <h2>YOUNG GODZ ADMIN LOGIN</h2>
+    <p class="muted">Sign in with your Firebase email and password to edit scores.</p>
+    <input id="email" type="email" autocomplete="username" placeholder="Email address">
+    <input id="password" type="password" autocomplete="current-password" placeholder="Password">
+    <button class="primary" id="loginBtn">SIGN IN</button>
+    <div class="status" id="loginStatus"></div>
+  </section>
+
+  <section class="controls hidden" id="controls">
+    <h2>Scoreboard controls</h2>
+    <p class="hint">Edit team names, placement points (PP), and kill points (KP). Tap Save scores to sync both phones.</p>
+    <div class="toolbar">
+      <select id="matchSelect" aria-label="Select match">
+        <option value="1">Match 1</option><option value="2">Match 2</option>
+        <option value="3">Match 3</option><option value="4">Match 4</option>
+        <option value="5">Match 5</option><option value="6">Match 6</option>
+        <option value="7">Match 7</option><option value="8">Match 8</option>
+      </select>
+      <button class="primary" id="saveBtn">SAVE SCORES</button>
+      <button id="resetBtn">RESET MATCH</button>
+      <button id="logoutBtn">SIGN OUT</button>
+    </div>
+    <div id="editors"></div>
+    <p class="hint">Scores are stored in Firebase. Use the same match number on both phones to view the same match.</p>
+    <div class="status" id="saveStatus"></div>
+  </section>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyDtLMFsPb5p0NcGT0wqwXXTIWuK-EfaZwE",
+  authDomain: "young-godz-live.firebaseapp.com",
+  databaseURL: "https://young-godz-live-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "young-godz-live",
+  storageBucket: "young-godz-live.firebasestorage.app",
+  messagingSenderId: "98275197829",
+  appId: "1:98275197829:web:4bc57bae2e9f21de80faec",
+  measurementId: "G-00QGC4612S"
+};
+
+const $ = id => document.getElementById(id);
+const defaultTeams = () => Array.from({length:12},(_,i)=>({name:`TEAM ${String(i+1).padStart(2,'0')}`,pp:0,kp:0}));
+let matches = {};
+for(let m=1;m<=8;m++) matches[m]=defaultTeams();
+let current=1, view='match', db=null, auth=null, dataListener=null, activeListener=null, busy=false;
+
+function cleanTeam(t,i){
+  t=t||{};
+  return {name:String(t.name||`TEAM ${String(i+1).padStart(2,'0')}`).slice(0,24),
+    pp:Math.max(0,Math.min(999,Number(t.pp)||0)),
+    kp:Math.max(0,Math.min(999,Number(t.kp)||0))};
+}
+function total(t){return (Number(t.pp)||0)+(Number(t.kp)||0)}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function sortedMatch(){
+ return matches[current].map((t,i)=>({...t,idx:i})).sort((a,b)=>total(b)-total(a)||b.kp-a.kp||a.idx-b.idx);
+}
+function sortedOverall(){
+ const all=defaultTeams().map((base,i)=>{
+  let pp=0,kp=0,name=base.name;
+  for(let m=1;m<=8;m++){const t=matches[m][i];if(t){name=t.name||name;pp+=Number(t.pp)||0;kp+=Number(t.kp)||0;}}
+  return {name,pp,kp,idx:i};
+ });
+ return all.sort((a,b)=>total(b)-total(a)||b.kp-a.kp||a.idx-b.idx);
+}
+function renderBoard(){
+ $('matchLabel').textContent=view==='match'?'MATCH '+current:'OVERALL • 8 MATCHES';
+ const rows=view==='match'?sortedMatch():sortedOverall();
+ $('scoreRows').innerHTML=rows.map((t,i)=>`<div class="row ${i<3?'top':''}"><div class="rank">${String(i+1).padStart(2,'0')}</div><div class="team" title="${escapeHtml(t.name)}">${escapeHtml(t.name)}</div><div class="num">${t.pp}</div><div class="num">${t.kp}</div><div class="total">${total(t)}</div></div>`).join('');
+ $('matchTab').classList.toggle('active',view==='match');
+ $('overallTab').classList.toggle('active',view==='overall');
+}
+function renderEditors(){
+ $('matchSelect').value=String(current);
+ $('editors').innerHTML=matches[current].map((t,i)=>`<div class="editor"><input aria-label="Team ${i+1} name" data-i="${i}" data-k="name" value="${escapeHtml(t.name)}"><input class="score" aria-label="Placement points" type="number" min="0" max="999" data-i="${i}" data-k="pp" value="${t.pp}"><input class="score" aria-label="Kill points" type="number" min="0" max="999" data-i="${i}" data-k="kp" value="${t.kp}"></div>`).join('');
+}
+function readEditors(){
+ document.querySelectorAll('#editors input').forEach(el=>{
+  const i=Number(el.dataset.i),k=el.dataset.k;
+  matches[current][i][k]=k==='name'?el.value.trim().slice(0,24):Math.max(0,Math.min(999,Number(el.value)||0));
+ });
+ renderBoard();
+}
+function showStatus(id,msg){$(id).textContent=msg;}
+function stopListeners(){
+ if(db&&dataListener) db.ref('ygScoreboard/matches').off('value',dataListener);
+ if(db&&activeListener) db.ref('ygScoreboard/activeMatch').off('value',activeListener);
+ dataListener=null;activeListener=null;
+}
+function startListeners(){
+ stopListeners();
+ dataListener=snap=>{
+  const val=snap.val()||{};
+  for(let m=1;m<=8;m++){
+   const incoming=val[String(m)];
+   if(Array.isArray(incoming)) matches[m]=defaultTeams().map((_,i)=>cleanTeam(incoming[i],i));
+   else if(incoming&&typeof incoming==='object') matches[m]=defaultTeams().map((_,i)=>cleanTeam(incoming[i],i));
+  }
+  if(!document.activeElement.closest || !document.activeElement.closest('#editors')) renderEditors();
+  renderBoard();
+ };
+ activeListener=snap=>{
+  const n=Number(snap.val());
+  if(n>=1&&n<=8){current=n;renderEditors();renderBoard();}
+ };
+ db.ref('ygScoreboard/matches').on('value',dataListener,err=>showStatus('saveStatus','Database read error: '+err.message));
+ db.ref('ygScoreboard/activeMatch').on('value',activeListener,err=>showStatus('saveStatus','Match listener error: '+err.message));
+}
+async function login(){
+ if(busy)return;
+ const email=$('email').value.trim(),password=$('password').value;
+ if(!email||!password){showStatus('loginStatus','Enter your email and password.');return;}
+ busy=true;$('loginBtn').disabled=true;$('loginBtn').textContent='SIGNING IN...';showStatus('loginStatus','Connecting to Firebase...');
+ try{await auth.signInWithEmailAndPassword(email,password);}
+ catch(e){showStatus('loginStatus',(e.code||'Login error')+': '+e.message);}
+ finally{busy=false;$('loginBtn').disabled=false;$('loginBtn').textContent='SIGN IN';}
+}
+$('loginBtn').addEventListener('click',login);
+$('password').addEventListener('keydown',e=>{if(e.key==='Enter')login();});
+$('logoutBtn').addEventListener('click',()=>auth.signOut());
+$('matchTab').addEventListener('click',()=>{view='match';renderBoard();});
+$('overallTab').addEventListener('click',()=>{view='overall';renderBoard();});
+$('matchSelect').addEventListener('change',async e=>{
+ readEditors();current=Number(e.target.value);renderEditors();renderBoard();
+ try{await db.ref('ygScoreboard/activeMatch').set(current);showStatus('saveStatus','Selected Match '+current);}
+ catch(err){showStatus('saveStatus','Could not change match: '+err.message);}
+});
+$('editors').addEventListener('input',readEditors);
+$('saveBtn').addEventListener('click',async()=>{
+ readEditors();$('saveBtn').disabled=true;
+ try{
+  await db.ref('ygScoreboard/matches/'+current).set(matches[current]);
+  await db.ref('ygScoreboard/activeMatch').set(current);
+  showStatus('saveStatus','Saved to Firebase. Other connected phones will update.');
+ }catch(err){showStatus('saveStatus','Save failed: '+err.message);}
+ finally{$('saveBtn').disabled=false;}
+});
+$('resetBtn').addEventListener('click',async()=>{
+ if(!confirm('Reset all 12 teams for Match '+current+'?'))return;
+ matches[current]=defaultTeams();renderEditors();renderBoard();
+ try{await db.ref('ygScoreboard/matches/'+current).set(matches[current]);showStatus('saveStatus','Match reset and synced.');}
+ catch(err){showStatus('saveStatus','Reset failed: '+err.message);}
+});
+try{
+ firebase.initializeApp(firebaseConfig);
+ auth=firebase.auth();db=firebase.database();
+ auth.onAuthStateChanged(user=>{
+  if(user){
+   $('loginBox').classList.add('hidden');$('controls').classList.remove('hidden');
+   showStatus('saveStatus','Signed in. Loading scoreboard data...');
+   startListeners();
+  }else{
+   stopListeners();$('controls').classList.add('hidden');$('loginBox').classList.remove('hidden');
+   showStatus('loginStatus','');
+  }
+ });
+}catch(e){
+ showStatus('loginStatus','Firebase setup error: '+e.message);
+}
+renderEditors();renderBoard();
+</script>
+</body>
+</html>
